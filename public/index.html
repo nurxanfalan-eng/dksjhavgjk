@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SyncWatch – Birlikdə İzlə</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+  <style>
+    /* ══════════════════════════════════════════════
+       RESET & BASE
+    ══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14;
+      --surface: #161921;
+      --surface2: #1e2230;
+      --surface3: #252b3b;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --text: #e8eaf6;
+      --text2: #9ba3c0;
+      --green: #4caf82;
+      --red: #e05c5c;
+      --border: #2a3050;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      overflow-x: hidden;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      transition: all .2s;
+    }
+    input, textarea {
+      font-family: inherit;
+      border: none;
+      outline: none;
+      background: var(--surface3);
+      color: var(--text);
+    }
+    input::placeholder, textarea::placeholder { color: var(--text2); }
+    a { color: var(--accent); text-decoration: none; }
+
+    /* ══════════════════════════════════════════════
+       SCREENS
+    ══════════════════════════════════════════════ */
+    .screen {
+      display: none;
+      min-height: 100vh;
+      width: 100%;
+    }
+    .screen.active { display: flex; }
+
+    /* ══════════════════════════════════════════════
+       LANDING / HOME SCREEN
+    ══════════════════════════════════════════════ */
+    #screen-home {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: radial-gradient(ellipse at 50% 0%, #1a1740 0%, var(--bg) 70%);
+    }
+    .logo {
+      font-size: 3rem;
+      margin-bottom: 8px;
+    }
+    #screen-home h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    #screen-home p.sub {
+      color: var(--text2);
+      margin-bottom: 40px;
+      text-align: center;
+      font-size: .95rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .inp {
+      width: 100%;
+      background: var(--surface3);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: .95rem;
+      margin-bottom: 12px;
+      transition: border-color .2s;
+    }
+    .inp:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      letter-spacing: .3px;
+    }
+    .btn:hover { background: #5a52e0; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn.secondary {
+      background: var(--surface3);
+      color: var(--text);
+    }
+    .btn.secondary:hover { background: var(--surface2); }
+    .btn.danger { background: var(--red); }
+    .btn.danger:hover { background: #c94848; }
+    .btn.success { background: var(--green); }
+    .btn.success:hover { background: #3a9669; }
+    .err-msg {
+      color: var(--red);
+      font-size: .85rem;
+      margin-bottom: 8px;
+      min-height: 18px;
+    }
+    .divider {
+      text-align: center;
+      color: var(--text2);
+      font-size: .82rem;
+      margin: 8px 0 4px;
+    }
+
+    /* ══════════════════════════════════════════════
+       WATCH SCREEN
+    ══════════════════════════════════════════════ */
+    #screen-watch {
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .room-badge {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: .78rem;
+      color: var(--text2);
+      font-weight: 600;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    .admin-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .viewer-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text2);
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+    .icon-btn {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text2);
+      font-size: .85rem;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--surface2); color: var(--text); }
+    .icon-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Main area */
+    .watch-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Video panel */
+    .video-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      background: #000;
+      position: relative;
+    }
+
+    .video-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text2);
+      padding: 20px;
+      text-align: center;
+    }
+    .video-placeholder .icon { font-size: 3rem; opacity: .4; }
+    .video-placeholder p { font-size: .9rem; max-width: 260px; line-height: 1.5; }
+
+    /* Admin URL bar */
+    .admin-url-bar {
+      padding: 8px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .admin-url-bar input {
+      flex: 1;
+      background: var(--surface3);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: .88rem;
+    }
+    .admin-url-bar input:focus { border-color: var(--accent); }
+    .admin-url-bar button {
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: .88rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .admin-url-bar button:hover { background: #5a52e0; }
+
+    /* iframe wrapper */
+    .iframe-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .iframe-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      flex: 1;
+    }
+    /* Viewer overlay to block interaction */
+    .viewer-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: transparent;
+      cursor: not-allowed;
+      display: none;
+    }
+    .viewer-overlay.active { display: block; }
+
+    /* Status bar under iframe */
+    .status-bar {
+      padding: 6px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: .78rem;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-icon { font-size: .8rem; }
+
+    /* ── Chat panel ─────────────────────────────── */
+    .chat-panel {
+      width: 300px;
+      min-width: 260px;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      flex-shrink: 0;
+      transition: transform .3s;
+    }
+    .chat-panel.hidden-mobile {
+      display: none;
+    }
+    .chat-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .chat-header .lock-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface3);
+      color: var(--text2);
+      font-size: .75rem;
+      border: 1px solid var(--border);
+    }
+    .chat-header .lock-btn.locked { background: var(--red); color: #fff; border-color: var(--red); }
+    .chat-header .lock-btn.locked:hover { background: #c94848; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scroll-behavior: smooth;
+    }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .msg {
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      animation: fadeIn .25s ease;
+    }
+    .msg.admin-msg {
+      background: linear-gradient(135deg, rgba(108,99,255,.15), rgba(255,101,132,.1));
+      border: 1px solid rgba(108,99,255,.3);
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .msg-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .msg-name {
+      font-weight: 600;
+      font-size: .8rem;
+      color: var(--accent);
+    }
+    .msg-name.admin-name { color: var(--accent2); }
+    .msg-time {
+      font-size: .72rem;
+      color: var(--text2);
+      margin-left: auto;
+    }
+    .msg-text {
+      font-size: .85rem;
+      line-height: 1.45;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .locked-notice {
+      text-align: center;
+      color: var(--red);
+      font-size: .8rem;
+      padding: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-area {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    .chat-input-area textarea {
+      flex: 1;
+      background: var(--surface3);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: .88rem;
+      resize: none;
+      max-height: 80px;
+      min-height: 38px;
+      overflow-y: auto;
+      transition: border-color .2s;
+      line-height: 1.4;
+    }
+    .chat-input-area textarea:focus { border-color: var(--accent); }
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { background: #5a52e0; }
+    .send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ══════════════════════════════════════════════
+       MOBILE LAYOUT
+    ══════════════════════════════════════════════ */
+    @media (max-width: 700px) {
+      .chat-panel {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        width: 100%;
+        max-width: 100%;
+        height: 45vh;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        z-index: 20;
+        transform: translateY(100%);
+        transition: transform .3s cubic-bezier(.4,0,.2,1);
+        border-radius: 16px 16px 0 0;
+      }
+      .chat-panel.show-mobile {
+        transform: translateY(0);
+      }
+      .chat-panel.hidden-mobile {
+        display: flex !important;
+      }
+      .watch-body {
+        flex-direction: column;
+      }
+      .video-panel {
+        height: 100%;
+      }
+      .topbar {
+        padding: 8px 10px;
+      }
+      .admin-url-bar {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* ══════════════════════════════════════════════
+       TOASTS
+    ══════════════════════════════════════════════ */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: .85rem;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      animation: slideIn .3s ease;
+      pointer-events: auto;
+    }
+    .toast.success { border-color: var(--green); }
+    .toast.error { border-color: var(--red); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ══════════════════════════════════════════════
+       MODAL
+    ══════════════════════════════════════════════ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: var(--shadow);
+    }
+    .modal h3 { margin-bottom: 14px; font-size: 1rem; }
+    .modal .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .modal .btn-row .btn { flex: 1; }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Connection status */
+    .conn-status {
+      font-size: .75rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .conn-status.connected { background: rgba(76,175,130,.2); color: var(--green); }
+    .conn-status.disconnected { background: rgba(224,92,92,.2); color: var(--red); }
+    .conn-status.connecting { background: rgba(255,193,7,.2); color: #ffc107; }
+
+    /* Empty messages */
+    .empty-msgs {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--text2);
+      font-size: .85rem;
+      opacity: .6;
+    }
+    .empty-msgs span { font-size: 2rem; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     SCREEN: HOME
+════════════════════════════════════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="logo">🎬</div>
+  <h1>SyncWatch</h1>
+  <p class="sub">Dostlarınızla eyni anda izləyin</p>
+
+  <!-- Admin Card -->
+  <div class="card">
+    <h2>🔐 Admin Girişi</h2>
+    <input type="password" id="admin-code-input" class="inp" placeholder="Admin kodu daxil edin" autocomplete="off" />
+    <div class="err-msg" id="admin-code-err"></div>
+    <button class="btn" id="admin-verify-btn">Doğrula və Otaq Yarat</button>
+  </div>
+
+  <div class="divider">— ya da —</div>
+
+  <!-- Join Card -->
+  <div class="card">
+    <h2>👥 Otağa Qoşul</h2>
+    <input type="text" id="join-name-input" class="inp" placeholder="Adınız (istəyə görə)" maxlength="30" autocomplete="off" />
+    <input type="text" id="join-room-input" class="inp" placeholder="Otaq kodu (məs: A1B2C3D4)" maxlength="8" style="text-transform:uppercase;letter-spacing:2px" autocomplete="off" />
+    <div class="err-msg" id="join-err"></div>
+    <button class="btn secondary" id="join-btn">Qoşul</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN: WATCH
+════════════════════════════════════════════ -->
+<div id="screen-watch" class="screen">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span style="font-size:1.2rem">🎬</span>
+      <span class="room-badge" id="room-id-badge">------</span>
+      <span class="admin-badge" id="admin-badge" style="display:none">ADMIN</span>
+      <span class="conn-status connecting" id="conn-status">Qoşulur...</span>
+    </div>
+    <div class="topbar-right">
+      <span class="viewer-badge">
+        <span class="dot"></span>
+        <span id="viewer-count">0</span>
+      </span>
+      <button class="icon-btn" id="chat-toggle-btn" title="Şərhlər">💬</button>
+      <button class="icon-btn" id="leave-btn" title="Çıx">🚪</button>
+    </div>
+  </div>
+
+  <!-- Admin URL bar -->
+  <div class="admin-url-bar" id="admin-url-bar" style="display:none">
+    <input type="url" id="video-url-input" placeholder="Video/film linki yapışdırın (YouTube, Vimeo, direkt URL...)" />
+    <button id="load-video-btn">▶ Yüklə</button>
+  </div>
+
+  <!-- Watch body -->
+  <div class="watch-body">
+
+    <!-- Video panel -->
+    <div class="video-panel">
+      <div class="iframe-wrap" id="iframe-wrap">
+        <!-- Placeholder -->
+        <div class="video-placeholder" id="video-placeholder">
+          <div class="icon">📽️</div>
+          <p id="placeholder-text">Admin video linkini daxil etməyi gözləyin...</p>
+        </div>
+        <!-- iframe inserted dynamically -->
+        <!-- Viewer overlay (blocks interaction) -->
+        <div class="viewer-overlay" id="viewer-overlay"></div>
+      </div>
+      <div class="status-bar" id="status-bar">
+        <span class="status-icon">ℹ️</span>
+        <span id="status-text">Hazır</span>
+      </div>
+    </div>
+
+    <!-- Chat panel -->
+    <div class="chat-panel" id="chat-panel">
+      <div class="chat-header">
+        <span>💬 Şərhlər</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="lock-btn" id="lock-comments-btn" style="display:none">🔓 Açıq</button>
+          <button class="icon-btn" id="close-chat-mobile" style="display:none;padding:2px 8px;font-size:.8rem">✕</button>
+        </div>
+      </div>
+      <div class="messages" id="messages">
+        <div class="empty-msgs" id="empty-msgs">
+          <span>💬</span>
+          <p>Hələ şərh yoxdur</p>
+        </div>
+      </div>
+      <div class="locked-notice" id="locked-notice" style="display:none">🔒 Şərhlər bağlıdır</div>
+      <div class="chat-input-area" id="chat-input-area">
+        <textarea id="comment-input" placeholder="Şərh yazın..." rows="1" maxlength="500"></textarea>
+        <button class="send-btn" id="send-btn">➤</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MODAL: Admin Otaq Yaratıldı
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="room-created-modal">
+  <div class="modal">
+    <h3>✅ Otaq Yaradıldı!</h3>
+    <p style="color:var(--text2);font-size:.9rem;margin-bottom:12px">Bu kodu dostlarınızla paylaşın:</p>
+    <div style="background:var(--surface3);border:2px dashed var(--accent);border-radius:10px;padding:16px;text-align:center;margin-bottom:14px">
+      <span id="created-room-id" style="font-size:2rem;font-weight:900;letter-spacing:6px;color:var(--accent)"></span>
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" id="copy-room-id-btn">📋 Kopyala</button>
+      <button class="btn" id="enter-room-btn">▶ Otağa Gir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ════════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════════ -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+const STATE = {
+  socket: null,
+  roomId: null,
+  isAdmin: false,
+  userName: 'İzləyici',
+  videoUrl: '',
+  commentsLocked: false,
+  viewerCount: 0,
+  chatOpen: false,
+  currentIframe: null,
+  pendingRoomId: null
+};
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+function toast(msg, type = 'info', duration = 3000) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(40px)';
+    el.style.transition = 'all .3s';
+    setTimeout(() => el.remove(), 300);
+  }, duration);
+}
+
+function setStatus(text, icon = 'ℹ️') {
+  document.getElementById('status-text').textContent = text;
+  document.querySelector('.status-icon').textContent = icon;
+}
+
+function setConnStatus(state) {
+  const el = document.getElementById('conn-status');
+  el.className = 'conn-status ' + state;
+  el.textContent = state === 'connected' ? '🟢 Bağlı' : state === 'disconnected' ? '🔴 Kəsildi' : '🟡 Qoşulur...';
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function isMobile() { return window.innerWidth <= 700; }
+
+function formatTime(ms) {
+  const d = new Date(ms);
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+// ══════════════════════════════════════════════
+//  SOCKET SETUP
+// ══════════════════════════════════════════════
+function initSocket() {
+  if (STATE.socket) {
+    STATE.socket.disconnect();
+    STATE.socket = null;
+  }
+
+  const socket = io({
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionAttempts: Infinity,
+    timeout: 10000
+  });
+
+  STATE.socket = socket;
+
+  socket.on('connect', () => {
+    setConnStatus('connected');
+    console.log('[Socket] Connected:', socket.id);
+    // Re-join room if we were in one
+    if (STATE.roomId) {
+      joinRoom(STATE.roomId, STATE.isAdmin);
+    }
+  });
+
+  socket.on('disconnect', () => {
+    setConnStatus('disconnected');
+    setStatus('Bağlantı kəsildi, yenidən qoşulunur...', '⚠️');
+  });
+
+  socket.on('connect_error', () => {
+    setConnStatus('connecting');
+  });
+
+  socket.on('reconnect', () => {
+    setConnStatus('connected');
+    toast('Yenidən qoşuldu ✓', 'success');
+  });
+
+  // Video URL changed by admin
+  socket.on('video-url-changed', ({ url }) => {
+    STATE.videoUrl = url;
+    if (!STATE.isAdmin) {
+      loadVideoInIframe(url);
+      setStatus('Admin yeni video açdı', '📺');
+      toast('Yeni video yükləndi', 'success');
+    }
+    if (STATE.isAdmin) {
+      document.getElementById('video-url-input').value = url;
+    }
+  });
+
+  // Sync video state (viewers only)
+  socket.on('sync-video', ({ playing, currentTime, ts }) => {
+    if (STATE.isAdmin) return;
+    syncViewerVideo(playing, currentTime, ts);
+  });
+
+  // Sync volume
+  socket.on('sync-volume', ({ volume, muted }) => {
+    if (STATE.isAdmin) return;
+    // We can't control iframe volume directly, but we can notify
+    setStatus(`Ses: ${muted ? '🔇 Sessiz' : Math.round(volume * 100) + '%'}`, '🔊');
+  });
+
+  // Viewer count
+  socket.on('viewer-count', (count) => {
+    STATE.viewerCount = count;
+    document.getElementById('viewer-count').textContent = count;
+  });
+
+  // Admin disconnected
+  socket.on('admin-disconnected', () => {
+    setStatus('Admin bağlantısını kəsdi. Video dayandırıldı.', '⏸️');
+    toast('Admin otaqdan çıxdı', 'error');
+  });
+
+  // New comment
+  socket.on('new-comment', (comment) => {
+    addCommentToUI(comment);
+  });
+
+  // Full comments list (after join or update)
+  socket.on('comments-list', (comments) => {
+    renderAllComments(comments);
+  });
+
+  // Comments lock changed
+  socket.on('comments-lock-changed', (locked) => {
+    STATE.commentsLocked = locked;
+    updateCommentsLockUI(locked);
+    toast(locked ? '🔒 Şərhlər bağlandı' : '🔓 Şərhlər açıldı', locked ? 'error' : 'success');
+  });
+
+  // Viewer joined
+  socket.on('viewer-joined', ({ name }) => {
+    // Subtle notification
+    if (STATE.isAdmin) {
+      toast(`${name} otağa qoşuldu`, 'info', 2000);
+    }
+  });
+
+  return socket;
+}
+
+// ══════════════════════════════════════════════
+//  JOIN ROOM
+// ══════════════════════════════════════════════
+function joinRoom(roomId, isAdmin) {
+  if (!STATE.socket || !STATE.socket.connected) return;
+
+  STATE.socket.emit('join-room', {
+    roomId,
+    isAdminJoin: isAdmin,
+    name: STATE.userName
+  }, (res) => {
+    if (!res.success) {
+      toast('Otağa qoşulma xətası: ' + res.message, 'error');
+      return;
+    }
+
+    STATE.roomId = roomId;
+    STATE.isAdmin = res.isAdmin;
+
+    // Setup UI
+    document.getElementById('room-id-badge').textContent = roomId;
+    document.getElementById('viewer-count').textContent = res.viewerCount;
+
+    if (isAdmin) {
+      document.getElementById('admin-badge').style.display = '';
+      document.getElementById('admin-url-bar').style.display = '';
+      document.getElementById('lock-comments-btn').style.display = '';
+      document.getElementById('placeholder-text').textContent = 'Video linkini yuxarıdan daxil edin...';
+    } else {
+      document.getElementById('placeholder-text').textContent = 'Admin video açmağı gözləyin...';
+    }
+
+    // If there's already a video
+    if (res.roomInfo.videoUrl) {
+      STATE.videoUrl = res.roomInfo.videoUrl;
+      loadVideoInIframe(res.roomInfo.videoUrl);
+      if (!isAdmin) {
+        document.getElementById('video-url-input').value = res.roomInfo.videoUrl;
+      }
+      // Sync state for viewer
+      if (!isAdmin) {
+        setTimeout(() => {
+          STATE.socket.emit('request-sync', (syncData) => {
+            if (syncData && syncData.videoUrl) {
+              syncViewerVideo(syncData.playing, syncData.currentTime, syncData.ts);
+            }
+          });
+        }, 1500);
+      }
+    }
+
+    // Render existing comments
+    if (res.roomInfo.comments && res.roomInfo.comments.length > 0) {
+      renderAllComments(res.roomInfo.comments);
+    }
+
+    STATE.commentsLocked = res.roomInfo.commentsLocked;
+    updateCommentsLockUI(STATE.commentsLocked);
+
+    showScreen('watch');
+    setStatus('Hazır', '✅');
+
+    // Mobile: auto-open chat
+    if (isMobile()) {
+      document.getElementById('close-chat-mobile').style.display = '';
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+//  VIDEO HANDLING
+// ══════════════════════════════════════════════
+function buildEmbedUrl(url) {
+  if (!url) return null;
+  url = url.trim();
+
+  // YouTube
+  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?enablejsapi=1&autoplay=0&rel=0&modestbranding=1&playsinline=1`;
+  }
+
+  // YouTube shorts
+  const ytShorts = url.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
+  if (ytShorts) {
+    return `https://www.youtube.com/embed/${ytShorts[1]}?enablejsapi=1&autoplay=0&rel=0&modestbranding=1&playsinline=1`;
+  }
+
+  // Vimeo
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?api=1&player_id=vimeo_player`;
+  }
+
+  // Dailymotion
+  const dmMatch = url.match(/dailymotion\.com\/video\/([a-zA-Z0-9]+)/);
+  if (dmMatch) {
+    return `https://www.dailymotion.com/embed/video/${dmMatch[1]}`;
+  }
+
+  // Direct video files
+  if (/\.(mp4|webm|ogg|mkv|avi|mov)(\?.*)?$/i.test(url)) {
+    return '__DIRECT__' + url;
+  }
+
+  // Generic iframe (try to embed as-is)
+  return url;
+}
+
+function loadVideoInIframe(url) {
+  const wrap = document.getElementById('iframe-wrap');
+  const placeholder = document.getElementById('video-placeholder');
+
+  // Remove existing iframe/video
+  const existing = wrap.querySelector('iframe, video');
+  if (existing) existing.remove();
+
+  STATE.videoUrl = url;
+
+  if (!url) {
+    placeholder.style.display = '';
+    return;
+  }
+
+  placeholder.style.display = 'none';
+
+  const embedUrl = buildEmbedUrl(url);
+
+  if (!embedUrl) {
+    toast('Link tanınmadı', 'error');
+    placeholder.style.display = '';
+    return;
+  }
+
+  if (embedUrl.startsWith('__DIRECT__')) {
+    // Native video element
+    const video = document.createElement('video');
+    video.src = embedUrl.replace('__DIRECT__', '');
+    video.controls = true;
+    video.playsinline = true;
+    video.style.cssText = 'width:100%;height:100%;flex:1;display:block;background:#000;';
+    
+    if (!STATE.isAdmin) {
+      video.controls = false;
+      document.getElementById('viewer-overlay').classList.add('active');
+    }
+    
+    STATE.currentIframe = video;
+
+    if (STATE.isAdmin) {
+      attachAdminVideoListeners(video);
+    }
+
+    wrap.insertBefore(video, document.getElementById('viewer-overlay'));
+  } else {
+    // iframe
+    const iframe = document.createElement('iframe');
+    iframe.src = embedUrl;
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.style.cssText = 'width:100%;height:100%;flex:1;display:block;border:none;';
+    iframe.setAttribute('playsinline', '');
+
+    if (!STATE.isAdmin) {
+      // Viewers cannot interact with iframe
+      document.getElementById('viewer-overlay').classList.add('active');
+    } else {
+      document.getElementById('viewer-overlay').classList.remove('active');
+    }
+
+    STATE.currentIframe = iframe;
+    wrap.insertBefore(iframe, document.getElementById('viewer-overlay'));
+  }
+
+  if (STATE.isAdmin) {
+    document.getElementById('video-url-input').value = url;
+    setStatus('Video yükləndi – İdarə edin', '🎬');
+    // Setup YouTube postMessage listener
+    setupYouTubeListener();
+  } else {
+    setStatus('Admin idarə edir...', '👁️');
+  }
+}
+
+// Sync viewer video state
+function syncViewerVideo(playing, currentTime, ts) {
+  if (STATE.isAdmin) return;
+  const iframe = STATE.currentIframe;
+  if (!iframe) return;
+
+  // Adjust for latency
+  const latency = (Date.now() - ts) / 1000;
+  const adjustedTime = currentTime + (playing ? latency : 0);
+
+  if (iframe instanceof HTMLVideoElement) {
+    iframe.currentTime = adjustedTime;
+    if (playing) {
+      iframe.play().catch(() => {});
+    } else {
+      iframe.pause();
+    }
+    setStatus(playing ? `▶ ${Math.floor(adjustedTime)}s` : `⏸ ${Math.floor(adjustedTime)}s`, playing ? '▶️' : '⏸️');
+  } else {
+    // For iframe (YouTube etc.) – use postMessage
+    const src = iframe.src;
+    if (src.includes('youtube.com')) {
+      try {
+        iframe.contentWindow.postMessage(JSON.stringify({
+          event: 'command',
+          func: 'seekTo',
+          args: [adjustedTime, true]
+        }), '*');
+        setTimeout(() => {
+          iframe.contentWindow.postMessage(JSON.stringify({
+            event: 'command',
+            func: playing ? 'playVideo' : 'pauseVideo',
+            args: []
+          }), '*');
+        }, 200);
+      } catch(e) {}
+    }
+    setStatus(playing ? '▶ Video oynatılır' : '⏸ Video dayandırıldı', playing ? '▶️' : '⏸️');
+  }
+}
+
+// Admin native video listeners
+function attachAdminVideoListeners(video) {
+  let syncTimer = null;
+  const throttle = (fn, delay) => {
+    let last = 0;
+    return function(...args) {
+      const now = Date.now();
+      if (now - last >= delay) { last = now; fn(...args); }
+    };
+  };
+
+  video.addEventListener('play', () => {
+    if (!STATE.isAdmin || !STATE.socket) return;
+    STATE.socket.emit('admin-play', { currentTime: video.currentTime });
+    setStatus('▶ Oynatır', '▶️');
+  });
+  video.addEventListener('pause', () => {
+    if (!STATE.isAdmin || !STATE.socket) return;
+    STATE.socket.emit('admin-pause', { currentTime: video.currentTime });
+    setStatus('⏸ Dayandırıldı', '⏸️');
+  });
+  video.addEventListener('seeked', throttle(() => {
+    if (!STATE.isAdmin || !STATE.socket) return;
+    STATE.socket.emit('admin-seek', { currentTime: video.currentTime });
+  }, 300));
+  video.addEventListener('volumechange', throttle(() => {
+    if (!STATE.isAdmin || !STATE.socket) return;
+    STATE.socket.emit('admin-volume', { volume: video.volume, muted: video.muted });
+  }, 300));
+
+  // Periodic sync (every 5s) for drift correction
+  syncTimer = setInterval(() => {
+    if (!STATE.isAdmin || !STATE.socket || !STATE.socket.connected) return;
+    STATE.socket.emit('video-state', {
+      playing: !video.paused,
+      currentTime: video.currentTime
+    });
+  }, 5000);
+}
+
+// YouTube postMessage API for admin
+function setupYouTubeListener() {
+  if (STATE._ytListenerAdded) return;
+  STATE._ytListenerAdded = true;
+
+  window.addEventListener('message', (e) => {
+    if (!STATE.isAdmin || !STATE.socket) return;
+    try {
+      const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (data.event === 'onStateChange') {
+        // YT states: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued
+        if (data.info === 1) {
+          // playing - request current time then emit
+          setStatus('▶ YouTube oynatılır', '▶️');
+        } else if (data.info === 2) {
+          setStatus('⏸ YouTube dayandırıldı', '⏸️');
+        }
+      }
+    } catch(e2) {}
+  });
+}
+
+// ══════════════════════════════════════════════
+//  COMMENTS UI
+// ══════════════════════════════════════════════
+function addCommentToUI(comment) {
+  const container = document.getElementById('messages');
+  const emptyEl = document.getElementById('empty-msgs');
+  if (emptyEl) emptyEl.remove();
+
+  // Check limit - keep only last MAX_COMMENTS
+  const msgs = container.querySelectorAll('.msg');
+  if (msgs.length >= 10) {
+    msgs[0].remove();
+  }
+
+  const el = document.createElement('div');
+  el.className = 'msg' + (comment.isAdmin ? ' admin-msg' : '');
+  el.innerHTML = `
+    <div class="msg-header">
+      <span class="msg-name ${comment.isAdmin ? 'admin-name' : ''}">${escHtml(comment.name)}${comment.isAdmin ? ' 👑' : ''}</span>
+      <span class="msg-time">${formatTime(comment.time)}</span>
+    </div>
+    <div class="msg-text">${escHtml(comment.text)}</div>
+  `;
+  container.appendChild(el);
+
+  // Auto-scroll
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderAllComments(comments) {
+  const container = document.getElementById('messages');
+  container.innerHTML = '';
+
+  if (!comments || comments.length === 0) {
+    container.innerHTML = `<div class="empty-msgs" id="empty-msgs"><span>💬</span><p>Hələ şərh yoxdur</p></div>`;
+    return;
+  }
+
+  comments.forEach(c => addCommentToUI(c));
+}
+
+function updateCommentsLockUI(locked) {
+  STATE.commentsLocked = locked;
+  const lockBtn = document.getElementById('lock-comments-btn');
+  const notice = document.getElementById('locked-notice');
+  const inputArea = document.getElementById('chat-input-area');
+  const input = document.getElementById('comment-input');
+
+  if (lockBtn) {
+    lockBtn.textContent = locked ? '🔒 Bağlı' : '🔓 Açıq';
+    lockBtn.className = 'lock-btn' + (locked ? ' locked' : '');
+  }
+
+  if (!STATE.isAdmin) {
+    if (locked) {
+      notice.style.display = '';
+      inputArea.style.display = 'none';
+    } else {
+      notice.style.display = 'none';
+      inputArea.style.display = '';
+    }
+  }
+}
+
+function escHtml(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function sendComment() {
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!STATE.socket || !STATE.socket.connected) {
+    toast('Bağlantı yoxdur', 'error');
+    return;
+  }
+  if (STATE.commentsLocked && !STATE.isAdmin) {
+    toast('Şərhlər bağlıdır', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+
+  STATE.socket.emit('send-comment', {
+    text,
+    name: STATE.userName
+  }, (res) => {
+    btn.disabled = false;
+    if (res && !res.success) {
+      toast(res.message || 'Göndərilmədi', 'error');
+    } else {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+//  HOME SCREEN EVENTS
+// ══════════════════════════════════════════════
+document.getElementById('admin-verify-btn').addEventListener('click', async () => {
+  const code = document.getElementById('admin-code-input').value.trim();
+  const errEl = document.getElementById('admin-code-err');
+  const btn = document.getElementById('admin-verify-btn');
+
+  if (!code) { errEl.textContent = 'Kodu daxil edin'; return; }
+
+  errEl.textContent = '';
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await r.json();
+
+    if (data.success) {
+      STATE.pendingRoomId = data.roomId;
+      document.getElementById('created-room-id').textContent = data.roomId;
+      document.getElementById('room-created-modal').classList.add('active');
+    } else {
+      errEl.textContent = data.message || 'Yanlış kod';
+    }
+  } catch(e) {
+    errEl.textContent = 'Server xətası';
+  } finally {
+    btn.innerHTML = 'Doğrula və Otaq Yarat';
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('admin-code-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('admin-verify-btn').click();
+});
+
+document.getElementById('copy-room-id-btn').addEventListener('click', () => {
+  const rid = document.getElementById('created-room-id').textContent;
+  navigator.clipboard.writeText(rid).then(() => toast('Kopyalandı!', 'success'));
+});
+
+document.getElementById('enter-room-btn').addEventListener('click', () => {
+  document.getElementById('room-created-modal').classList.remove('active');
+  const rid = STATE.pendingRoomId;
+  if (!rid) return;
+  STATE.userName = 'Admin';
+  initSocket();
+  joinRoom(rid, true);
+});
+
+document.getElementById('join-btn').addEventListener('click', async () => {
+  const roomId = document.getElementById('join-room-input').value.trim().toUpperCase();
+  const name = document.getElementById('join-name-input').value.trim() || 'İzləyici';
+  const errEl = document.getElementById('join-err');
+  const btn = document.getElementById('join-btn');
+
+  if (!roomId) { errEl.textContent = 'Otaq kodunu daxil edin'; return; }
+
+  errEl.textContent = '';
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch(`/api/rooms/${roomId}`);
+    const data = await r.json();
+
+    if (data.exists) {
+      STATE.userName = name;
+      initSocket();
+      joinRoom(roomId, false);
+    } else {
+      errEl.textContent = 'Otaq tapılmadı. Kodu yoxlayın.';
+    }
+  } catch(e) {
+    errEl.textContent = 'Server xətası';
+  } finally {
+    btn.innerHTML = 'Qoşul';
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('join-room-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('join-btn').click();
+});
+
+// ══════════════════════════════════════════════
+//  WATCH SCREEN EVENTS
+// ══════════════════════════════════════════════
+document.getElementById('load-video-btn').addEventListener('click', () => {
+  const url = document.getElementById('video-url-input').value.trim();
+  if (!url) { toast('Link daxil edin', 'error'); return; }
+  if (!STATE.socket || !STATE.socket.connected) { toast('Bağlantı yoxdur', 'error'); return; }
+
+  STATE.socket.emit('set-video-url', { url }, (res) => {
+    if (res && res.success) {
+      loadVideoInIframe(url);
+      toast('Video bütün izləyicilərə göndərildi ✓', 'success');
+    } else {
+      toast('Göndərilmədi', 'error');
+    }
+  });
+});
+
+document.getElementById('video-url-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('load-video-btn').click();
+});
+
+document.getElementById('leave-btn').addEventListener('click', () => {
+  if (confirm('Otaqdan çıxmaq istədiyinizə əminsiniz?')) {
+    if (STATE.socket) STATE.socket.disconnect();
+    STATE.roomId = null;
+    STATE.isAdmin = false;
+    STATE.videoUrl = '';
+    STATE.currentIframe = null;
+    document.getElementById('iframe-wrap').querySelectorAll('iframe, video').forEach(e => e.remove());
+    document.getElementById('video-placeholder').style.display = '';
+    document.getElementById('admin-url-bar').style.display = 'none';
+    document.getElementById('admin-badge').style.display = 'none';
+    document.getElementById('messages').innerHTML = '<div class="empty-msgs" id="empty-msgs"><span>💬</span><p>Hələ şərh yoxdur</p></div>';
+    document.getElementById('admin-code-input').value = '';
+    document.getElementById('join-room-input').value = '';
+    document.getElementById('admin-code-err').textContent = '';
+    document.getElementById('join-err').textContent = '';
+    showScreen('home');
+  }
+});
+
+// Chat toggle (mobile)
+document.getElementById('chat-toggle-btn').addEventListener('click', () => {
+  const panel = document.getElementById('chat-panel');
+  if (isMobile()) {
+    panel.classList.toggle('show-mobile');
+    STATE.chatOpen = panel.classList.contains('show-mobile');
+    document.getElementById('chat-toggle-btn').classList.toggle('active', STATE.chatOpen);
+  } else {
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? '' : 'none';
+    document.getElementById('chat-toggle-btn').classList.toggle('active', isHidden);
+  }
+});
+
+document.getElementById('close-chat-mobile').addEventListener('click', () => {
+  const panel = document.getElementById('chat-panel');
+  panel.classList.remove('show-mobile');
+  document.getElementById('chat-toggle-btn').classList.remove('active');
+});
+
+// Comments lock toggle (admin)
+document.getElementById('lock-comments-btn').addEventListener('click', () => {
+  if (!STATE.isAdmin || !STATE.socket) return;
+  STATE.socket.emit('toggle-comments-lock', (res) => {
+    if (res && res.success) {
+      updateCommentsLockUI(res.locked);
+    }
+  });
+});
+
+// Send comment
+document.getElementById('send-btn').addEventListener('click', sendComment);
+document.getElementById('comment-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendComment();
+  }
+});
+// Auto-resize textarea
+document.getElementById('comment-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+});
+
+// Mobile: close chat when tapping outside
+document.getElementById('iframe-wrap').addEventListener('click', () => {
+  if (isMobile()) {
+    const panel = document.getElementById('chat-panel');
+    if (panel.classList.contains('show-mobile')) {
+      panel.classList.remove('show-mobile');
+      document.getElementById('chat-toggle-btn').classList.remove('active');
+    }
+  }
+});
+
+// Handle resize
+window.addEventListener('resize', () => {
+  if (!isMobile()) {
+    const panel = document.getElementById('chat-panel');
+    panel.classList.remove('show-mobile');
+    panel.style.display = '';
+    document.getElementById('close-chat-mobile').style.display = 'none';
+  } else {
+    document.getElementById('close-chat-mobile').style.display = '';
+  }
+});
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+if (isMobile()) {
+  document.getElementById('close-chat-mobile').style.display = '';
+}
+</script>
+</body>
+</html>
